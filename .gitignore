@@ -1,0 +1,25 @@
+@"
+# Dependencies
+/backend/vendor/
+/frontend/node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+/backend/.env
+/frontend/.env
+
+# Build output
+/frontend/dist/
+/backend/bootstrap/cache/*.php
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+"@ | Set-Content .gitignore
