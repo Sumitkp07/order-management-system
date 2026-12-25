@@ -1,50 +1,62 @@
-
 <?php
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\ProductController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Authentication Routes
-|--------------------------------------------------------------------------
-*/
+#########################################################
+## Public Routes ##
+#########################################################
 
-Route::prefix('auth')->group(function () {
-
-    // Public routes
-    Route::post('/login', [AuthController::class, 'login'])
-        ->middleware('throttle:5,1');
-
-    // Protected routes
-    Route::middleware('auth:sanctum')->group(function () {
-
-        Route::get('/me', [AuthController::class, 'me']);
-        Route::post('/logout', [AuthController::class, 'logout']);
-
-    });
-
-});
-
-/*
-|--------------------------------------------------------------------------
-| Customer Routes
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware('auth:sanctum')
-    ->prefix('customers')
-    ->controller(CustomerController::class)
+Route::prefix('auth')
+    ->controller(AuthController::class)
     ->group(function () {
 
-        Route::get('/', 'index');
-        Route::post('/', 'store');
-
-        Route::get('/{customer}', 'show');
-        Route::put('/{customer}', 'update');
-        Route::patch('/{customer}', 'update');
-
-        Route::delete('/{customer}', 'destroy');
+        Route::post('/login', 'login')
+            ->middleware('throttle:5,1');
 
     });
+
+#########################################################
+## Protected Routes ##
+#########################################################
+
+Route::middleware('auth:sanctum')->group(function () {
+
+
+    #########################################################
+    ## Authentication Routes ##
+    #########################################################
+
+    Route::prefix('auth')
+        ->controller(AuthController::class)
+        ->group(function () {
+
+            Route::get('/me', 'me');
+            Route::post('/logout', 'logout');
+
+        });
+
+    #########################################################
+    ## Customer Management ##
+    #########################################################
+
+    Route::apiResource('customers', CustomerController::class);
+
+    #########################################################
+    ## Product Management ##
+    #########################################################
+
+    Route::apiResource('products', ProductController::class);
+
+    #########################################################
+    ## Order Management ##
+    #########################################################
+    
+    Route::patch( '/orders/{order}/status', [OrderController::class, 'changeStatus'] );
+
+    Route::apiResource('orders', OrderController::class);
+
+});
