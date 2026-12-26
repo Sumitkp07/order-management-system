@@ -1,14 +1,16 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-
-import { AppProviders } from './app/providers'
+import React from 'react'
+import ReactDOM from 'react-dom/client'
 import App from './App'
+import { AppProviders } from './app/providers'
+import { AuthProvider } from './features/auth/auth-context'
 import './index.css'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
     <AppProviders>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </AppProviders>
-  </StrictMode>,
+  </React.StrictMode>,
 )

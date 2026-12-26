@@ -19,7 +19,6 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        Log::info($request->all());
         $user = User::with('role.permissions')->where('email', $request->validated('email'))->first();
 
         if (!$user || !Hash::check($request->validated('password'), $user->password)) {

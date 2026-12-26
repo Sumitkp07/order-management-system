@@ -6,72 +6,71 @@ import {
 } from 'react-router-dom'
 import './App.css'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { LoginPage } from './features/auth/LoginPage'
+import { GuestRoute } from './features/auth/GuestRoute'
+import { ProtectedRoute } from './features/auth/ProtectedRoute'
 
 function App() {
-
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              title="Login"
-              description="Sign in to access the order management system."
-            />
-          }
-        />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
 
-        <Route
-          path="/dashboard"
-          element={
-            <PlaceholderPage
-              title="Dashboard"
-              description="Monitor orders, revenue and business performance."
-            />
-          }
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-        <Route
-          path="/orders"
-          element={
-            <PlaceholderPage
-              title="Orders"
-              description="Search, filter and manage customer orders."
-            />
-          }
-        />
+          <Route
+            path="/dashboard"
+            element={
+              <PlaceholderPage
+                title="Dashboard"
+                description="Monitor orders, revenue and business performance."
+              />
+            }
+          />
 
-        <Route
-          path="/customers"
-          element={
-            <PlaceholderPage
-              title="Customers"
-              description="Manage customer information and order history."
-            />
-          }
-        />
+          <Route
+            path="/orders"
+            element={
+              <PlaceholderPage
+                title="Orders"
+                description="Search, filter and manage customer orders."
+              />
+            }
+          />
 
-        <Route
-          path="/products"
-          element={
-            <PlaceholderPage
-              title="Products"
-              description="Manage products, pricing and inventory."
-            />
-          }
-        />
+          <Route
+            path="/customers"
+            element={
+              <PlaceholderPage
+                title="Customers"
+                description="Manage customer information and order history."
+              />
+            }
+          />
 
-        <Route
-          path="/notifications"
-          element={
-            <PlaceholderPage
-              title="Notifications"
-              description="View and manage your notifications."
-            />
-          }
-        />
+          <Route
+            path="/products"
+            element={
+              <PlaceholderPage
+                title="Products"
+                description="Manage products, pricing and inventory."
+              />
+            }
+          />
+
+          <Route
+            path="/notifications"
+            element={
+              <PlaceholderPage
+                title="Notifications"
+                description="View and manage your notifications."
+              />
+            }
+          />
+        </Route>
 
         <Route
           path="*"
@@ -82,7 +81,6 @@ function App() {
             />
           }
         />
-
       </Routes>
     </BrowserRouter>
   )
