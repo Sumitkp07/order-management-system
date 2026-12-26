@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Order\AddOrderNoteRequest;
 use App\Http\Requests\Order\IndexOrderRequest;
 use App\Http\Requests\Order\StoreOrderRequest;
 use App\Http\Requests\Order\UpdateOrderRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
+use App\Http\Resources\OrderActivityResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
@@ -17,7 +19,8 @@ class OrderController extends Controller
 {
     public function __construct(
         private readonly OrderService $orderService
-    ) {}
+    ) {
+    }
 
     /**
      * Display a listing of orders.
@@ -30,7 +33,7 @@ class OrderController extends Controller
         $filters = $request->validated();
 
         $canViewAll = $user->role
-            ?->permissions()
+                ?->permissions()
             ->where('slug', 'orders.view_all')
             ->exists() ?? false;
 
@@ -43,11 +46,11 @@ class OrderController extends Controller
             ]);
 
         // Staff and assigned-only users see their own orders.
-        if (! $canViewAll) {
+        if (!$canViewAll) {
             $query->where('assigned_to', $user->id);
         }
 
-        if (! empty($filters['search'])) {
+        if (!empty($filters['search'])) {
             $search = $filters['search'];
 
             $query->where(function ($q) use ($search) {
@@ -60,28 +63,28 @@ class OrderController extends Controller
             });
         }
 
-        if (! empty($filters['status'])) {
+        if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (! empty($filters['priority'])) {
+        if (!empty($filters['priority'])) {
             $query->where('priority', $filters['priority']);
         }
 
-        if (! empty($filters['customer_id'])) {
+        if (!empty($filters['customer_id'])) {
             $query->where('customer_id', $filters['customer_id']);
         }
 
         // Only users with view-all permission can filter by another assignee.
-        if ($canViewAll && ! empty($filters['assigned_to'])) {
+        if ($canViewAll && !empty($filters['assigned_to'])) {
             $query->where('assigned_to', $filters['assigned_to']);
         }
 
-        if (! empty($filters['date_from'])) {
+        if (!empty($filters['date_from'])) {
             $query->whereDate('order_date', '>=', $filters['date_from']);
         }
 
-        if (! empty($filters['date_to'])) {
+        if (!empty($filters['date_to'])) {
             $query->whereDate('order_date', '<=', $filters['date_to']);
         }
 
@@ -188,7 +191,7 @@ class OrderController extends Controller
     ################################################
     ## Change order status. ##
     ################################################
-    public function changeStatus( UpdateOrderStatusRequest $request, Order $order ) 
+    public function changeStatus(UpdateOrderStatusRequest $request, Order $order)
     {
         $this->authorize('changeStatus', $order);
 
@@ -200,5 +203,40 @@ class OrderController extends Controller
         );
 
         return new OrderResource($updatedOrder);
+    }
+
+    ################################################
+    ## Add a note to the specified order. ##
+    ################################################
+    public function addNote(AddOrderNoteRequest $request, Order $order)
+    {
+        $this->authorize('addNote', $order);
+
+        $activity = $order->activities()->create([
+            'user_id' => $request->user()->id,
+            'action' => 'order.note_added',
+            'description' => $request->validated('note'),
+        ]);
+
+        $activity->load('user');
+
+        return (new OrderActivityResource($activity))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    ###########################################################
+    ## Display the activity timeline of the specified order. ## 
+    ###########################################################
+    public function activities(Order $order)
+    {
+        $this->authorize('viewActivity', $order);
+
+        $activities = $order->activities()
+            ->with('user')
+            ->latest()
+            ->paginate(20);
+
+        return OrderActivityResource::collection($activities);
     }
 }

@@ -54,8 +54,12 @@ Route::middleware('auth:sanctum')->group(function () {
     #########################################################
     ## Order Management ##
     #########################################################
-    
-    Route::patch( '/orders/{order}/status', [OrderController::class, 'changeStatus'] );
+
+    Route::post('/orders/{order}/notes', [OrderController::class, 'addNote']);
+
+    Route::get('/orders/{order}/activities', [OrderController::class, 'activities']);
+
+    Route::patch('/orders/{order}/status', [OrderController::class, 'changeStatus']);
 
     Route::apiResource('orders', OrderController::class);
 
