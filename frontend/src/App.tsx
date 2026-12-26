@@ -9,6 +9,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { GuestRoute } from './features/auth/GuestRoute'
 import { ProtectedRoute } from './features/auth/ProtectedRoute'
+import DashboardPage from './features/dashboard/DashboardPage'
 
 function App() {
   return (
@@ -24,10 +25,7 @@ function App() {
           <Route
             path="/dashboard"
             element={
-              <PlaceholderPage
-                title="Dashboard"
-                description="Monitor orders, revenue and business performance."
-              />
+              <DashboardPage />
             }
           />
 

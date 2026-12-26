@@ -152,7 +152,9 @@ class DashboardService
 
             $trend[] = [
                 'period' => $key,
-                'label' => $date->format('d M'),
+                'label' => $interval === 'month'
+                    ? $date->format('M Y')
+                    : $date->format('d M'),
                 'revenue' => $this->toDecimal(
                     ($revenueByPeriod[$key] ?? 0) / 100
                 ),
