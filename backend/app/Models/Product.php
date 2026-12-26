@@ -20,7 +20,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
-            'stock_quantitiy' => 'integer',
+            'stock_quantity' => 'integer',
             'is_active' =>'boolean',
         ];
     } 

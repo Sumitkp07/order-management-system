@@ -59,7 +59,8 @@ class OrderPolicy
     public function delete(User $user, Order $order): bool
     {
         return $this->hasPermission($user, 'orders.delete')
-            && $this->view($user, $order);
+            && $this->view($user, $order)
+            && $order->status === 'draft';
     }
 
     /**
