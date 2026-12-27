@@ -53,6 +53,9 @@ class OrderResource extends JsonResource
                 $this->whenLoaded('items')
             ),
 
+            'status_histories' => OrderStatusHistoryResource::collection(
+                $this->whenLoaded('statusHistories')
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

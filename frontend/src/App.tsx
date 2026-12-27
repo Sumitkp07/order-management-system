@@ -5,11 +5,21 @@ import {
   Routes,
 } from 'react-router-dom'
 import './App.css'
+
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { GuestRoute } from './features/auth/GuestRoute'
 import { ProtectedRoute } from './features/auth/ProtectedRoute'
 import DashboardPage from './features/dashboard/DashboardPage'
+import AppLayout from './components/layout/AppLayout'
+import OrdersPage from './features/orders/OrderPage'
+import OrderDetailPage from './features/orders/OrderDetailPage'
+import CreateOrderPage from './features/orders/CreateOrderPage'
+import CustomerPage from './features/customers/CustomerPage'
+import CustomerFormPage from './features/customers/CustomerFormPage'
+import CustomerDetailPage from './features/customers/CustomerDetailPage'
+import ProductPage from './features/products/ProductPage'
+import ProductFormPage from './features/products/ProductFormPage'
 
 function App() {
   return (
@@ -20,54 +30,38 @@ function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <DashboardPage />
-            }
-          />
+            <Route path="/dashboard" element={<DashboardPage />} />
 
-          <Route
-            path="/orders"
-            element={
-              <PlaceholderPage
-                title="Orders"
-                description="Search, filter and manage customer orders."
-              />
-            }
-          />
+            {/* Orders Routes */}
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/orders/create" element={<CreateOrderPage />} />
+            <Route path="/orders/:id" element={<OrderDetailPage />} />
+            <Route path="/orders/:id/edit" element={<CreateOrderPage />} />
 
-          <Route
-            path="/customers"
-            element={
-              <PlaceholderPage
-                title="Customers"
-                description="Manage customer information and order history."
-              />
-            }
-          />
+            {/* Customers Routes */}
+            <Route path="/customers" element={<CustomerPage />} />
+            <Route path="/customers/create" element={<CustomerFormPage />} />
+            <Route path="/customers/:id/edit" element={<CustomerFormPage />} />
+            <Route path="/customers/:id" element={<CustomerDetailPage />} />
 
-          <Route
-            path="/products"
-            element={
-              <PlaceholderPage
-                title="Products"
-                description="Manage products, pricing and inventory."
-              />
-            }
-          />
+            {/* Products Routes */}
+            <Route path="/products" element={<ProductPage />} />
+            <Route path="/products/create" element={<ProductFormPage />} />
+            <Route path="/products/:id/edit" element={<ProductFormPage />} />
 
-          <Route
-            path="/notifications"
-            element={
-              <PlaceholderPage
-                title="Notifications"
-                description="View and manage your notifications."
-              />
-            }
-          />
+            <Route
+              path="/notifications"
+              element={
+                <PlaceholderPage
+                  title="Notifications"
+                  description="View and manage your notifications."
+                />
+              }
+            />
+          </Route>
         </Route>
 
         <Route

@@ -25,6 +25,7 @@ class IndexCustomerRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }
 }

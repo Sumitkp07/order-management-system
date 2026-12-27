@@ -1,3 +1,4 @@
+
 import type { RevenueTrendItem } from '../types/dashboard'
 
 interface RevenueTrendChartProps {
@@ -5,15 +6,10 @@ interface RevenueTrendChartProps {
 }
 
 const chartWidth = 700
-const chartHeight = 240
-const chartTop = 15
-const chartBottom = 45
+const chartHeight = 280
+const chartTop = 20
+const chartBottom = 50
 const usableHeight = chartHeight - chartTop - chartBottom
-
-// const compactCurrency = new Intl.NumberFormat('en-IN', {
-//   notation: 'compact',
-//   maximumFractionDigits: 1,
-// })
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -29,29 +25,30 @@ export function RevenueTrendChart({ data }: RevenueTrendChartProps) {
   const barWidth = Math.min(42, slotWidth * 0.55)
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-6">
-        <h2 className="font-semibold text-slate-900">Revenue Trend</h2>
+        <h3 className="font-semibold text-slate-900">
+          Revenue Trend
+        </h3>
         <p className="mt-1 text-sm text-slate-500">
           Revenue generated from completed orders
         </p>
       </div>
 
       {data.length === 0 || values.every((value) => value === 0) ? (
-        <div className="flex min-h-56 items-center justify-center text-sm text-slate-500">
+        <div className="flex min-h-64 items-center justify-center text-center text-sm text-slate-500">
           No revenue data available for this period.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="min-w-0">
           <svg
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-            className="h-auto min-w-125 w-full"
+            className="block h-auto w-full"
             role="img"
             aria-label="Revenue trend bar chart"
           >
             {[0, 1, 2, 3].map((line) => {
-              const y =
-                chartTop + (usableHeight / 3) * line
+              const y = chartTop + (usableHeight / 3) * line
 
               return (
                 <line
@@ -105,11 +102,11 @@ export function RevenueTrendChart({ data }: RevenueTrendChartProps) {
             })}
           </svg>
 
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-slate-500">
             Values shown in INR. Hover over a bar to see its revenue.
           </p>
         </div>
       )}
-    </div>
+    </article>
   )
 }

@@ -1,8 +1,10 @@
 # Order Management System (OMS)
 
-A full-stack Order Management System being developed as a technical assessment for Business Thrust Techsoft Pvt. Ltd. The application is intended to manage customers, products, inventory, orders, order assignments, order lifecycle, activity history, notifications, and operational reporting.
+A full-stack Order Management System developed as a technical assessment for **Business Thrust Techsoft Pvt. Ltd.**
 
-> **Project status:** Day 1 foundation and authentication work completed. Customer, product, inventory, order, dashboard, notification, and frontend business workflows are planned for subsequent implementation phases. This README intentionally distinguishes implemented functionality from planned functionality.
+The application provides customer and product management, order creation and lifecycle management, inventory handling, role-based access control, order assignments, activity history, and operational dashboard analytics.
+
+The system follows a React frontend and Laravel REST API architecture backed by MySQL.
 
 ## Technology Stack
 
@@ -10,52 +12,158 @@ A full-stack Order Management System being developed as a technical assessment f
 - PHP 8.3+
 - Laravel 13
 - MySQL 8
-- Laravel Sanctum (personal access tokens)
+- Laravel Sanctum
 - Laravel Form Requests
 - Laravel API Resources
-- Dedoc Scramble (OpenAPI documentation)
+- Policies and permission-based authorization
+- Service-layer business logic
+- Database transactions and row-level locking
+- Dedoc Scramble (OpenAPI API documentation)
 
 ### Frontend
-- React
+- React 19
 - TypeScript
 - Vite
-- Tailwind CSS / shadcn/ui / TanStack Query / React Hook Form / Zod / React Router are the intended frontend stack; add each to this list as it is installed and integrated.
+- Tailwind CSS 4
+- TanStack Query
+- React Hook Form
+- Zod
+- React Router
+- Axios
+- Lucide React
 
-## Repository Structure
+## Features Implemented
 
-```text
-order-management-system/
-├── backend/       # Laravel API
-├── frontend/      # React + TypeScript application
-├── docs/          # Architecture and technical documentation
-├── postman/       # Postman collection (to be added)
-└── README.md
-```
+### Authentication and Authorization
+- Token-based authentication using Laravel Sanctum.
+- Login, authenticated-user and logout endpoints.
+- Admin, Manager and Staff roles.
+- Granular role-permission mapping.
+- Backend authorization for protected operations.
+- Staff access restricted to assigned orders where applicable.
+- Login rate limiting.
 
-## Implemented in Day 1
+### Customer Management
+- Customer listing with search, filters and pagination.
+- Create and update customers.
+- Customer detail page.
+- Customer order statistics and recent orders.
+- Customer deactivation.
+- Backend validation and authorization.
 
-- Laravel backend project initialized.
-- React + TypeScript + Vite frontend project initialized.
-- MySQL database `oms_db` configured for local development.
-- Role and permission schema created.
-- One role per user is supported through `users.role_id`.
-- Admin, Manager, and Staff roles seeded.
-- Permission records and role-permission mappings seeded.
-- Five demo users seeded.
-- Laravel Sanctum installed.
-- Authentication endpoints implemented:
-  - `POST /api/auth/login`
-  - `GET /api/auth/me`
-  - `POST /api/auth/logout`
-- Login endpoint is rate-limited.
-- Scramble API documentation installed and configured with HTTP Bearer authentication.
-- Authentication routes are visible and testable through the API documentation UI.
+### Product Management
+- Product listing and search.
+- Product creation and editing.
+- Product status management.
+- SKU, price and stock quantity management.
+- Stock availability validation during order confirmation.
+
+### Order Management
+- Create, view and update orders.
+- Order listing with search, filters, sorting and pagination.
+- Search by order number, customer and product-related fields supported by the API.
+- Order priorities and employee assignment.
+- Order detail page with customer information, items and financial summary.
+- Add order notes.
+- View order activity and status history.
+- Backend validation of order updates and status transitions.
+
+### Order Lifecycle
+
+Supported statuses:
+
+`Draft → Pending → Confirmed → Processing → Ready → Completed`
+
+Orders can also be cancelled when the current status allows it.
+
+Invalid status transitions are rejected by the backend. Completed and cancelled orders are terminal states.
+
+### Inventory Handling
+
+The application uses the following stock approach:
+
+- Stock is not deducted when an order is initially created.
+- Inventory is deducted when an order is confirmed.
+- Product rows are locked during stock-sensitive operations.
+- Available stock is validated before deduction.
+- Cancelling an order restores previously deducted stock.
+- Duplicate stock restoration is prevented.
+- Critical order and inventory operations run inside database transactions.
+
+### Dashboard
+- Total orders.
+- Pending, confirmed, processing, completed and cancelled orders.
+- Total revenue.
+- Average order value.
+- Total customers.
+- Total products.
+- Order status distribution.
+- Revenue trend visualization.
+- Period-based dashboard filtering.
+
+Dashboard data is retrieved from the backend rather than hardcoded frontend statistics.
+
+## Architecture
+
+### Backend Architecture
+
+The backend follows a separation-of-concerns approach:
+
+| Layer | Responsibility |
+|---|---|
+| Routes | API endpoints and middleware |
+| Controllers | HTTP request coordination |
+| Form Requests | Request validation |
+| Models | Database entities and relationships |
+| API Resources | Consistent API response representation |
+| Policies / Permissions | Backend authorization |
+| Services | Complex business workflows |
+| Database Transactions | Atomic multi-step operations |
+
+Complex order operations are handled through service classes instead of putting business logic directly inside controllers.
+
+### Frontend Architecture
+
+The frontend uses feature-oriented organization.
+
+- React components for reusable UI.
+- TypeScript for type safety.
+- React Router for navigation.
+- TanStack Query for server-state management.
+- Axios for API communication.
+- React Hook Form and Zod for form handling and validation.
+- Tailwind CSS for styling.
+
+Loading, empty and error states are implemented across the main application workflows.
+
+## Database and Seed Data
+
+The application uses Laravel migrations, models, factories and seeders.
+
+The database includes the core entities required for authentication, RBAC, customers, products, orders, order items, order status history, notes and activity tracking.
+
+### Seeded Demo Data
+
+The development seeder creates:
+
+| Entity | Seeded Records |
+|---|---:|
+| Users | 5 |
+| Customers | 102 |
+| Products | 51 |
+| Orders | 500 |
+| Order status histories | 1,800 |
+| Activity records | 1,801 |
+
+Seed data includes multiple order statuses, priorities, order items, notes and activity history.
+
+The seeder is designed to support repeatable local development.
 
 ## Local Development Setup
 
 ### Prerequisites
 
-- PHP 8.3 or newer
+- PHP 8.3+
 - Composer
 - MySQL 8
 - Node.js and npm
@@ -77,7 +185,10 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Configure the database values in `backend/.env`:
+# Alternative for Windows PowerShell
+Copy-Item .env.example .env
+
+Configure the database connection in `backend/.env`:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -88,16 +199,23 @@ DB_USERNAME=your_local_mysql_user
 DB_PASSWORD=your_local_mysql_password
 ```
 
-Create the database in MySQL, then run:
+Create the `oms_db` database in MySQL.
+
+Run migrations and seeders:
 
 ```bash
 php artisan migrate --seed
+```
+
+Start the Laravel development server:
+
+```bash
 php artisan serve
 ```
 
-The API will normally be available at `http://127.0.0.1:8000`.
+The API will normally be available at:
 
-> Use local development credentials only. Never commit `.env`, real passwords, API keys, or access tokens.
+`http://127.0.0.1:8000`
 
 ### 3. Frontend setup
 
@@ -109,146 +227,213 @@ npm install
 npm run dev
 ```
 
-Use the URL printed by Vite in the terminal.
+Open the URL printed by Vite.
 
-## API Documentation
+Ensure the frontend API base URL is configured to point to the running Laravel API.
 
-Scramble provides the interactive API documentation:
+### 4. Demo Accounts
 
-- UI: `http://127.0.0.1:8000/docs/api`
-- OpenAPI JSON: `http://127.0.0.1:8000/docs/api.json`
-
-For protected endpoints, use the **Authorize** control and provide the Sanctum personal access token as a Bearer token.
-
-## Authentication API
-
-| Method | Endpoint | Authentication | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/login` | Public; rate-limited | Authenticate user and issue token |
-| GET | `/api/auth/me` | Bearer token | Return authenticated user and role permissions |
-| POST | `/api/auth/logout` | Bearer token | Revoke the current access token |
-
-### Demo accounts
-
-The local database seeder creates these demo users:
+The development seeder creates the following accounts:
 
 | Role | Email |
 |---|---|
-| Admin | `admin@oms.test` |
-| Manager | `manager@oms.test` |
-| Staff | `staff1@oms.test` |
-| Staff | `staff2@oms.test` |
-| Staff | `staff3@oms.test` |
+| Admin | admin@oms.test |
+| Manager | manager@oms.test |
+| Staff | staff1@oms.test |
+| Staff | staff2@oms.test |
+| Staff | staff3@oms.test |
 
-The current development seeder uses the shared local-only password `Password@123`. Change or remove these credentials before any public deployment. Do not use seeded credentials in production.
+Shared local development password:
 
-## Authorization Model
+`Password@123`
 
-The current design assigns one role to each user. Roles are associated with permissions through a many-to-many pivot table.
+**Security:** These credentials are for local assessment/demo use only. Never use them in production or expose real credentials, tokens, API keys or `.env` files in Git.
 
-- `roles`: available system roles.
-- `permissions`: granular permission definitions.
-- `permission_role`: role-to-permission mapping.
-- `users.role_id`: user's assigned role.
+## API Documentation
 
-The seeded roles are Admin, Manager, and Staff. Backend authorization must be enforced on every protected business operation; frontend visibility controls are not a security boundary.
+Interactive API documentation is available through Laravel Scramble.
 
-## Architecture
+- API documentation: `http://127.0.0.1:8000/docs/api`
+- OpenAPI JSON: `http://127.0.0.1:8000/docs/api.json`
 
-The backend follows Laravel's conventional separation of responsibilities:
+Protected endpoints use Laravel Sanctum Bearer token authentication.
 
-- **Routes:** define API endpoints and middleware.
-- **Controllers:** coordinate HTTP requests and responses.
-- **Form Requests:** validate incoming request data.
-- **Models:** represent database entities and relationships.
-- **API Resources:** control the JSON representation returned to clients.
-- **Policies/Gates or permission middleware:** enforce authorization.
-- **Services:** introduced only when a workflow has enough business complexity to justify them (for example, transactional order creation).
+Use the Authorize control in the documentation UI to provide a valid access token.
 
-See [docs/architecture.md](docs/architecture.md) and [docs/database-design.md](docs/database-design.md).
+### Main API Areas
 
-## Database and Seed Data
+| Area | Functionality |
+|---|---|
+| Authentication | Login, current user, logout |
+| Customers | Listing, creation, details, updates and deactivation |
+| Products | Listing, creation, updates and status management |
+| Orders | Listing, creation, details, updates and deletion where permitted |
+| Order Status | Lifecycle transitions |
+| Order Assignment | Employee assignment |
+| Order Notes | Add notes |
+| Order Activity | Activity and status history |
+| Dashboard | Metrics and analytics |
+| Employees | Employee listing for assignment |
 
-Run migrations and seeders:
+All protected operations enforce backend authentication and authorization.
 
-```bash
-php artisan migrate --seed
-```
+## Testing
 
-The current Day 1 seeders create role, permission, role-permission, and demo-user data. Customer, product, and order seed data will be added with those modules.
+### Backend
 
-## Testing and Verification
-
-Backend test suite:
+Run the Laravel test suite:
 
 ```bash
 cd backend
 php artisan test
 ```
 
-Check routes:
+**Latest verified result:** 57 tests passed.
+
+The backend tests cover authentication, customer and product operations, order workflows, validation, authorization and order lifecycle behavior.
+
+### Frontend
+
+Run a production build:
+
+```bash
+cd frontend
+npm run build
+```
+
+The production build runs TypeScript compilation followed by Vite bundling.
+
+Frontend automated component tests are not currently included.
+
+### Additional Verification
+
+Check registered API routes:
 
 ```bash
 php artisan route:list --path=api
-php artisan route:list --path=docs
 ```
 
-Check migration state:
+Check migration status:
 
 ```bash
 php artisan migrate:status
 ```
 
-Manual authentication verification can be performed from Scramble at `/docs/api` or with an API client. The login, authenticated-user, and logout routes have been exercised through the API documentation workflow during Day 1.
+## Security and Performance Considerations
 
-## Performance and Security Principles
+- Backend request validation through Laravel Form Requests.
+- Backend authorization rather than relying on frontend visibility.
+- Mass-assignment protection through model configuration.
+- Eloquent and query-builder parameter binding.
+- Sanctum token authentication.
+- Rate limiting on login.
+- Sensitive fields are excluded from API responses.
+- Database transactions for critical business operations.
+- Row-level locking for inventory-sensitive operations.
+- Eager loading to avoid unnecessary relationship queries.
+- Database-level filtering, sorting and pagination.
+- Server-side calculation of order financial values.
+- Product and order data validation before business operations.
 
-The implementation will apply the following principles as the relevant modules are built:
+## Important Implementation Decisions
 
-- Validate all incoming data on the backend.
-- Enforce authorization at the API layer.
-- Protect mass assignment with explicit fillable fields or guarded attributes.
-- Use parameterized Eloquent/query-builder operations.
-- Avoid exposing passwords, tokens, secrets, or database credentials.
-- Use database transactions for critical multi-table workflows.
-- Use eager loading and database-level filtering/pagination.
-- Add indexes based on actual query and relationship patterns.
-- Recalculate order totals on the server; never trust client-submitted totals.
-- Use row-level locking or equivalent concurrency controls for stock-sensitive operations.
+### Sanctum Personal Access Tokens
 
-## Development Plan
+Sanctum token authentication provides a straightforward authentication mechanism for the separate React frontend and Laravel API.
 
-1. **Day 1 — Foundation:** project setup, database connection, RBAC schema and seeders, Sanctum authentication, API documentation.
-2. **Day 2 — Core backend:** customers, products/inventory, orders, order items, status lifecycle, notes, audit/history.
-3. **Day 3 — Delivery focus:** React workflows, dashboard/list/detail experiences, testing, API collection, documentation review, bug fixing and final verification.
+### One Role per User
 
-The plan may be adjusted based on implementation and test results.
+Each user is associated with one role through `users.role_id`. Permissions are assigned to roles through a many-to-many relationship.
 
-## Trade-offs and Decisions
+### Service Layer for Complex Workflows
 
-- **Sanctum personal access tokens:** a straightforward token-based approach for a separate React SPA/API assessment. Stateful cookie authentication can be considered if the frontend and backend deployment topology calls for it.
-- **One role per user:** implemented through a single nullable `role_id` foreign key. Permissions remain granular and are assigned to roles through a pivot table.
-- **Scramble instead of manually maintained OpenAPI YAML:** API documentation is generated from Laravel routes and code, reducing duplicated documentation work.
-- **No generic response trait/service:** use Laravel's native JSON responses and API Resources. Avoid abstraction that does not currently solve a real duplication or maintenance problem.
-- **Services only for complex workflows:** keep simple CRUD logic in conventional Laravel components; introduce a service for multi-step transactional business operations where it improves clarity and testability.
+Simple operations use conventional Laravel controllers and models. Complex order workflows use service classes to keep transactional business logic separate from HTTP concerns.
+
+### Inventory Deduction on Confirmation
+
+Stock is deducted when an order is confirmed rather than when a draft order is created. This avoids reserving inventory for incomplete orders. Cancellation restores stock only when a previous deduction occurred.
+
+### Integer-Based Financial Calculations
+
+Financial calculations use integer minor units to avoid floating-point precision issues in order totals.
+
+### Scramble API Documentation
+
+Scramble generates API documentation from the Laravel application, reducing the need to maintain a separate manually written OpenAPI specification.
+
+## Known Limitations
+
+The following limitations are documented intentionally:
+
+- In-app notification management (read/unread, mark as read and mark all as read) is not implemented.
+- Real-time notification delivery and WebSocket integration are not implemented.
+- Postman collection is available at `postman/OMS-Postman-Collection.json`.
+- Interactive API documentation is available through Scramble at `/docs/api`.
+- Postman request execution against the local API has not been verified.
+- Per-item discount and tax values are not tracked separately. The current financial calculation uses order-level discount and tax values.
+- Revenue trend reporting uses the order date because a separate completed timestamp is not currently maintained.
+- Frontend automated component tests are not currently included.
+- The current production build reports a JavaScript chunk-size warning. The build completes successfully; further code splitting can improve bundle loading.
+
+## Challenges and Solutions
+
+### Concurrent Inventory Updates
+Used database transactions and row-level locking to prevent race conditions during stock updates.
+
+### Order Lifecycle Validation
+Implemented controlled status transitions to prevent invalid order state changes.
+
+### Financial Calculation Accuracy
+Used integer-based calculations in minor currency units to avoid floating-point precision issues.
+
+### Role-Based Authorization
+Implemented backend authorization to ensure users can access only the resources permitted by their roles.
+
+## Repository Structure
+
+```text
+order-management-system/
+├── backend/
+│   ├── app/
+│   │   ├── Http/
+│   │   ├── Models/
+│   │   └── Services/
+│   ├── database/
+│   │   ├── factories/
+│   │   ├── migrations/
+│   │   └── seeders/
+│   ├── routes/
+│   └── tests/
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── features/
+│       ├── api/
+│       └── ...
+├── docs/
+├── postman/
+└── README.md
+```
 
 ## AI Usage
 
-AI assistance is permitted by the assessment. The developer remains responsible for understanding, reviewing, testing, and being able to explain all submitted code.
+### Tool Used
+- ChatGPT
 
-AI assistance has been used as a development and mentoring aid for requirement breakdown, architecture discussion, implementation guidance, debugging, and documentation drafting. All generated or suggested code must be checked against the actual repository, run locally, and reviewed before submission. Record any material manual changes and test evidence in [docs/ai-usage.md](docs/ai-usage.md).
+### Areas of Assistance
+- Requirement analysis and technical planning.
+- Database and API design discussions.
+- Implementation guidance and debugging.
+- Code review and edge-case identification.
+- README and technical documentation.
 
-## Known Gaps at Day 1
+### Manual Review and Verification
+AI-generated suggestions were reviewed and adapted according to the actual assessment requirements and project architecture.
 
-The following are not claimed as complete yet:
+Backend functionality was verified through Laravel feature tests. Frontend functionality was verified through production builds and manual UI testing.
 
-- Customer and product CRUD APIs.
-- Inventory movements and stock reservation/deduction policy.
-- Order CRUD, pricing calculation, and order lifecycle enforcement.
-- Order status history, notes, and audit logs.
-- Dashboard metrics and revenue trends.
-- Advanced order filters, sorting, and pagination.
-- Notifications.
-- Completed React screens and frontend route protection.
-- Automated feature/component tests for the full assessment scope.
-- Postman collection and final deployment instructions.
+All final implementation decisions and code changes were reviewed manually.
+
+---
+
+**Developed as a full-stack technical assessment project for Business Thrust Techsoft Pvt. Ltd.**

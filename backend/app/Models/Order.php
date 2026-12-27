@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,6 +40,9 @@ class Order extends Model
         ];
     }
 
+    ############################################
+    ## Relationships ##
+    ############################################
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -67,5 +71,62 @@ class Order extends Model
     public function activities(): HasMany
     {
         return $this->hasMany(OrderActivity::class);
+    }
+
+
+    ###########################################################
+    ## Query Scopes ##
+    ###########################################################
+
+    public function scopeSearch(Builder $query, string $search): Builder
+    {
+        return $query->where(function (Builder $query) use ($search) {
+            $query->where('order_number', 'like', "%{$search}%")
+                ->orWhereHas('customer', function (Builder $customerQuery) use ($search) {
+                    $customerQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                })
+                ->orWhereHas('items', function (Builder $itemQuery) use ($search) {
+                    $itemQuery
+                        ->where('product_name', 'like', "%{$search}%")
+                        ->orWhere('product_sku', 'like', "%{$search}%");
+                })
+                ->orWhereHas('assignedUser', function (Builder $userQuery) use ($search) {
+                    $userQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+        });
+    }
+
+    public function scopeStatus(Builder $query, string $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopePriority(Builder $query, string $priority): Builder
+    {
+        return $query->where('priority', $priority);
+    }
+
+    public function scopeCustomer(Builder $query, int $customerId): Builder
+    {
+        return $query->where('customer_id', $customerId);
+    }
+
+    public function scopeAssignedTo(Builder $query, int $userId): Builder
+    {
+        return $query->where('assigned_to', $userId);
+    }
+
+    public function scopeDateFrom(Builder $query, string $date): Builder
+    {
+        return $query->whereDate('order_date', '>=', $date);
+    }
+
+    public function scopeDateTo(Builder $query, string $date): Builder
+    {
+        return $query->whereDate('order_date', '<=', $date);
     }
 }

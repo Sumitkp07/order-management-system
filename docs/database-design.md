@@ -1,90 +1,182 @@
-# Database Design — Day 1
+# Database Design
 
-## 1. Implemented tables
+## 1. Overview
 
-The following application tables have been created for the initial RBAC foundation (in addition to Laravel's default users/cache/jobs tables and Sanctum's token table).
+The OMS uses MySQL as its primary relational database.
 
-### `roles`
-- `id` — primary key
-- `name` — display name
-- `slug` — stable machine-readable role identifier
-- `description` — role description
+The database supports authentication, role-based authorization, customer management, product management, order processing, inventory handling, and activity tracking.
 
-### `permissions`
-- `id` — primary key
-- `name` — display name
-- `slug` — stable permission identifier
-- `description` — permission description
+The schema uses foreign keys, relational constraints, and indexes to maintain data integrity and support application queries.
 
-### `permission_role`
-- `role_id` — foreign key to `roles.id`
-- `permission_id` — foreign key to `permissions.id`
-- Composite primary key across `role_id` and `permission_id` prevents duplicate mappings.
+## 2. Implemented Tables
 
 ### `users`
-- Laravel user columns.
-- `role_id` — nullable foreign key to `roles.id`.
-- The current relationship is one role per user.
-- Role deletion is restricted while referenced by users.
+Stores application users.
+
+- User identity and authentication details.
+- `role_id` references the assigned role.
+- Each user has one role.
+- Users can be assigned to orders and can create order notes and activities.
+
+### `roles`
+Stores application roles.
+
+- `id` — primary key.
+- `name` — display name.
+- `slug` — machine-readable role identifier.
+- `description` — role description.
+
+### `permissions`
+Stores granular application permissions.
+
+- `id` — primary key.
+- `name` — display name.
+- `slug` — permission identifier.
+- `description` — permission description.
+
+### `permission_role`
+Pivot table connecting roles and permissions.
+
+- `role_id` — foreign key to `roles.id`.
+- `permission_id` — foreign key to `permissions.id`.
+- Composite primary key prevents duplicate role-permission mappings.
 
 ### `personal_access_tokens`
-Created by Laravel Sanctum to store token metadata and hashed token values.
+Created by Laravel Sanctum to store API token records.
 
-## 2. Relationships
+### `customers`
+Stores customer information and contact details.
+
+Supports customer search, filtering, active/inactive status, and customer-related order information.
+
+### `products`
+Stores product catalog information.
+
+Includes product identifiers such as SKU, pricing, product status, and available stock.
+
+### `orders`
+Stores order-level information.
+
+Includes order number, customer association, assigned user, order status, priority, order date, and financial totals.
+
+### `order_items`
+Stores products and quantities associated with an order.
+
+Order items preserve product information snapshots, including product name, SKU, and unit price, so historical order details remain meaningful if catalog information changes later.
+
+### `order_status_histories`
+Stores order status transitions.
+
+Records status changes and related information such as the previous status, new status, user responsible for the change, and timestamp.
+
+### `order_notes`
+Stores notes associated with orders and the users who created them.
+
+### `activities`
+Stores important application and order activity records for operational traceability.
+
+## 3. Relationships
 
 ```text
-roles 1 ─────── * users
-roles * ─────── * permissions
-          via permission_role
-users 1 ─────── * personal_access_tokens
+roles 1 -------- * users
+
+roles * -------- * permissions
+       via permission_role
+
+users 1 -------- * personal_access_tokens
+
+customers 1 ---- * orders
+
+users 1 -------- * orders
+       (assigned user)
+
+users 1 -------- * orders
+       (created by)
+
+orders 1 ------- * order_items
+
+products 1 ----- * order_items
+
+orders 1 ------- * order_status_histories
+
+users 1 -------- * order_status_histories
+
+orders 1 ------- * order_notes
+
+users 1 -------- * order_notes
 ```
 
-Eloquent relationships implemented:
-- `User::role()` — belongsTo
-- `Role::users()` — hasMany
-- `Role::permissions()` — belongsToMany
-- `Permission::roles()` — belongsToMany
+Eloquent relationships connect the relevant models and allow related records to be retrieved through the ORM.
 
-## 3. Seeded role model
+## 4. Seeded Data
 
-Three roles are seeded:
-- `admin`
-- `manager`
-- `staff`
+The database seeders provide realistic development data.
 
-The permission seeder currently defines 29 granular permission slugs. Role mappings are assigned by the role-permission seeder. The role-permission counts verified during Day 1 were Admin: 29, Manager: 16, Staff: 9.
+The current seed data includes:
 
-Permission slugs are identifiers used by authorization checks; avoid using display labels as programmatic permission keys.
+- 5 demo users across Admin, Manager, and Staff roles.
+- 29 granular permissions.
+- 102 customers.
+- 51 products.
+- 500 orders.
+- Multiple order statuses and priorities.
+- Order items and notes.
+- Approximately 1,800 order status history records.
+- Approximately 1,801 activity records.
 
-## 4. Planned business tables
+Seeders are designed to provide a usable local development environment.
 
-These are design areas for upcoming modules, not claims that migrations already exist.
+## 5. Data Integrity and Business Rules
 
-| Table | Purpose | Key design considerations |
-|---|---|---|
-| `customers` | Customer profile and contact details | Active/deactivated state; searchable name/email/phone |
-| `products` | Product catalog | Unique SKU; price; active state; stock quantity |
-| `orders` | Order header | Unique order number; customer; assigned user; status; priority; dates; financial totals |
-| `order_items` | Products and quantities in an order | Snapshot unit price and item-level calculated values |
-| `order_status_histories` | Status transition history | Previous/new status, actor, remarks, timestamp |
-| `order_notes` | User notes on an order | Order, author, body, created timestamp |
-| `audit_logs` | Important business changes | Actor, action, subject, old/new values, timestamp |
-| `inventory_movements` | Stock ledger | Product, quantity delta, movement type, related order, actor |
-| Laravel notifications | Read/unread notifications | Recipient, notification payload, read timestamp |
+### Referential Integrity
 
-Final columns, constraints, and indexes must be documented after the migrations are designed and implemented.
+Foreign keys maintain relationships between users, roles, customers, products, orders, and related records.
 
-## 5. Data integrity principles
+### Unique Identifiers
 
-- Use foreign keys for relational integrity.
-- Use unique constraints for stable identifiers such as email and SKU where the business rule requires uniqueness.
-- Use decimal columns for money; do not use floating-point columns for financial amounts.
-- Store order-item unit-price snapshots so historical orders do not change when the catalog price changes.
-- Preserve order/customer history; prefer deactivation over hard deletion for records referenced by orders.
-- Define stock deduction and restoration rules before implementing order transitions.
-- Use transactions and row locks for inventory-sensitive order operations.
-- Add indexes based on actual filters, joins, and sort operations; avoid speculative indexes.
+Unique constraints are used for identifiers such as email addresses, product SKUs, and order numbers where required by the application.
 
-## 6. Day 1 verification
+### Historical Order Data
 
-The RBAC migrations ran successfully. The seeded role-permission counts were queried and verified in Tinker. Authentication and Sanctum token storage were also configured.
+Order items preserve product snapshots so changes to the product catalog do not alter previously created order details.
+
+### Financial Calculations
+
+Financial calculations are performed on the backend using integer minor currency units to avoid floating-point precision issues.
+
+The backend calculates order totals rather than trusting financial values submitted by the frontend.
+
+### Inventory Consistency
+
+Inventory is updated through controlled order lifecycle operations.
+
+- Draft and Pending orders do not deduct stock.
+- Stock is deducted when an order is confirmed.
+- Eligible cancellations restore previously deducted stock.
+- Duplicate stock restoration is prevented.
+- Database transactions and row-level locking protect inventory updates from concurrent modifications.
+
+### Record History
+
+Order status histories and activity records provide traceability for important order changes.
+
+Customer and product records support deactivation rather than requiring deletion of records referenced by existing orders.
+
+## 6. Indexing and Query Performance
+
+Indexes are used to support frequently queried fields and relational lookups.
+
+The application uses:
+
+- Database-level filtering and sorting.
+- Backend pagination.
+- Eager loading for related records where required.
+- Foreign key relationships.
+- Indexes for frequently queried fields.
+
+Indexes should be evaluated using actual query patterns and execution plans as data volume grows.
+
+## 7. Current Scope and Limitations
+
+- Inventory changes are handled through order lifecycle operations; a separate inventory movement ledger is not implemented.
+- A dedicated `audit_logs` table is not part of

@@ -1,95 +1,366 @@
-# Architecture — Day 1 Baseline
+# Order Management System — Architecture
 
-## 1. System shape
+## 1. System Overview
 
-The application is organized as a React client consuming a Laravel REST API backed by MySQL.
+The Order Management System (OMS) is a full-stack web application developed using Laravel, MySQL, React, and TypeScript.
+
+The application provides authentication, role-based authorization, customer management, product management, order management, inventory handling, dashboard analytics, and REST API documentation.
+
+The system follows a client-server architecture:
 
 ```text
-React + TypeScript SPA
-        |
-        | HTTPS / JSON + Bearer token
-        v
-Laravel API
-  ├── Routes + Middleware
-  ├── Form Requests
-  ├── Controllers
-  ├── API Resources
-  ├── Eloquent Models
-  └── Authorization (Policies / Gates / permission checks)
-        |
-        v
-      MySQL
+React Frontend
+      |
+      | HTTP / JSON
+      v
+Laravel REST API
+      |
+      v
+Authentication & Authorization
+      |
+      v
+Controllers
+      |
+      v
+Form Requests / Validation
+      |
+      v
+Service Layer
+      |
+      v
+Eloquent ORM
+      |
+      v
+MySQL Database
 ```
 
-This is the intended system boundary. The current Day 1 implementation covers the project foundation, RBAC persistence, token authentication, and API documentation. Business modules are not yet implemented.
+The backend is responsible for business rules, validation, authorization, financial calculations, inventory updates, and order lifecycle management.
 
-## 2. Backend responsibilities
+The frontend is responsible for presentation, user interaction, form handling, navigation, and API state management.
 
-| Layer | Responsibility |
-|---|---|
-| Routes | HTTP method, URL, middleware, controller action |
-| Middleware | Authentication, throttling, and later permission checks |
-| Form Requests | Input validation and request authorization where appropriate |
-| Controllers | HTTP orchestration; avoid complex domain logic |
-| Models | Persistence, relationships, casts, mass-assignment protection |
-| API Resources | Stable and intentional JSON output |
-| Policies/Gates | Resource/action authorization |
-| Services | Complex use cases and transactional workflows only |
-| Events/Listeners/Jobs | Decoupled side effects where useful; not added without a concrete need |
+## 2. Technology Stack
 
-## 3. Authentication
+### Backend
 
-Laravel Sanctum personal access tokens are used for API authentication.
+- Laravel 13
+- PHP 8.3+
+- MySQL 8
+- Laravel Sanctum
+- Laravel Policies and authorization
+- Form Requests
+- API Resources
+- Eloquent ORM
+- Laravel Service Classes
+- Scramble API documentation
 
-1. Client sends email and password to `POST /api/auth/login`.
-2. The backend validates the request and verifies the password hash.
-3. The backend issues a Sanctum token.
-4. Client sends `Authorization: Bearer <token>` to protected endpoints.
-5. `auth:sanctum` resolves the authenticated user.
-6. `POST /api/auth/logout` deletes the current access token.
+### Frontend
 
-The login route is rate-limited. Tokens and passwords must never be written to application logs or returned except for the token returned once at successful login.
+- React 19
+- TypeScript
+- Vite
+- React Router
+- TanStack Query
+- Axios
+- React Hook Form
+- Zod
+- Tailwind CSS
+- Lucide React
 
-## 4. Authorization and RBAC
+### Testing and Development
 
-A user has one role through `users.role_id`. A role can have many permissions and a permission can belong to many roles.
+- PHPUnit / Laravel Feature Tests
+- Vite production build
+- Git and GitHub
+- Postman for API testing
 
-Role assignment is not itself sufficient authorization: each protected operation must check the required permission on the backend. React may hide unavailable actions for usability, but direct API calls must still be rejected.
+## 3. Backend Architecture
 
-The current seed data defines Admin, Manager, and Staff roles and maps granular permission slugs to each role. Review the role-permission seeder whenever permissions are added or changed.
+The backend follows a layered architecture to keep responsibilities separated.
 
-## 5. API documentation
+### Controllers
 
-Dedoc Scramble generates an OpenAPI document from the Laravel application.
+Controllers handle HTTP requests and responses.
 
-- Interactive UI: `/docs/api`
-- OpenAPI JSON: `/docs/api.json`
-- HTTP Bearer security scheme is configured.
-- Login is public; authenticated endpoints use Bearer authentication.
+Responsibilities:
 
-Keep route names, validation rules, request examples, and response structures clear so generated documentation remains useful. Verify docs after adding each API module.
+- Receive validated requests.
+- Call the appropriate service methods.
+- Return consistent API responses.
+- Avoid containing complex business logic.
 
-## 6. Transaction boundaries
+### Form Requests
 
-Simple read operations do not need a service layer or explicit transaction. Multi-step business operations must use a database transaction. Order creation will eventually need a carefully designed transaction covering order, items, totals, stock changes, history/activity, and audit records.
+Form Requests handle request validation.
 
-Inventory updates must be concurrency-safe (for example, locking the relevant product rows within the transaction) to prevent overselling.
+They are responsible for:
 
-## 7. Error handling and response format
+- Validating incoming data.
+- Defining validation rules.
+- Keeping validation logic separate from controllers.
 
-Use Laravel validation responses for invalid requests and explicit HTTP status codes for authentication, authorization, missing resources, and business-rule conflicts. Keep successful responses and errors predictable. Do not introduce a global response abstraction unless the project develops a real need for it.
+### Service Layer
 
-## 8. Frontend boundaries
+Service classes contain application-specific business logic.
 
-The React application owns presentation, form interaction, client-side validation, navigation, and API state. The backend remains authoritative for validation, permissions, financial calculations, and order lifecycle rules.
+Examples:
 
-The intended frontend libraries should be documented as implemented only after they are installed and used. Major screens must eventually provide loading, empty, and error states.
+- Order creation and updates.
+- Order status transitions.
+- Inventory deduction and restoration.
+- Financial calculations.
+- Order assignment and activity recording.
 
-## 9. Performance approach
+Critical order operations are handled through database transactions.
 
-- Paginate large collections on the server.
-- Filter and sort in SQL rather than loading all rows into React.
-- Eager-load relationships used by list/detail resources.
-- Add indexes to foreign keys and frequently queried filter/sort columns.
-- Select only required columns where appropriate.
-- Inspect query plans and query counts when list endpoints are implemented.
+### Models and Eloquent ORM
+
+Eloquent models represent database entities and their relationships.
+
+Relationships are used to retrieve related customers, products, users, order items, status histories, and activity records.
+
+### API Resources
+
+API Resources control the structure of API responses and prevent exposing internal model attributes that should not be returned to clients.
+
+### Policies and Authorization
+
+Backend authorization is implemented through Laravel authorization mechanisms.
+
+Access is checked on the server rather than relying only on frontend visibility.
+
+The application supports Admin, Manager, and Staff roles with permission-based access.
+
+## 4. Authentication and Authorization
+
+Laravel Sanctum is used for API token authentication.
+
+Authentication flow:
+
+1. User submits email and password.
+2. Backend validates credentials.
+3. Backend creates a Sanctum access token.
+4. Frontend stores and sends the token with authenticated API requests.
+5. Backend authenticates protected requests using Sanctum.
+
+Authorization is enforced through roles, permissions, and policies.
+
+The application supports:
+
+- Admin
+- Manager
+- Staff
+
+Staff access to orders is restricted according to assignment and permissions. Admin and Manager access is controlled by their assigned permissions.
+
+## 5. Database Architecture
+
+MySQL is used as the primary relational database.
+
+The database is designed around the main business entities:
+
+- Users
+- Roles
+- Permissions
+- Customers
+- Products
+- Orders
+- Order Items
+- Order Notes
+- Order Status Histories
+- Activity Logs
+
+Role and permission relationships are used for access control.
+
+Orders are associated with customers, users, and order items.
+
+Order items preserve product-related snapshots such as product name, SKU, and unit price so historical order information remains meaningful even if product details change later.
+
+Order status histories and activity records maintain an operational history of important changes.
+
+Foreign keys, indexes, and Eloquent relationships are used to maintain data integrity and support efficient queries.
+
+## 6. Transaction Boundaries and Inventory Handling
+
+Critical order operations use database transactions to maintain data consistency.
+
+- Order creation and updates use transactional workflows.
+- Product rows are locked using `lockForUpdate()` during inventory operations.
+- Stock is deducted when an order is confirmed.
+- Stock is restored when an eligible order is cancelled.
+- Duplicate stock restoration is prevented.
+- Financial calculations use integer minor currency units to avoid floating-point precision issues.
+- Order status transitions are validated before updating the order.
+- Status-change transactions use retry handling for concurrency-related failures.
+
+The inventory policy is based on confirmation:
+
+- Draft and Pending orders do not reduce available stock.
+- Confirming an order checks available stock and deducts the required quantity.
+- Cancelling an order after stock deduction restores the deducted quantity.
+- Stock cannot be deducted when sufficient inventory is unavailable.
+
+This approach keeps inventory updates consistent when multiple users attempt to confirm orders involving the same product.
+
+## 7. Order Lifecycle
+
+Orders follow controlled status transitions:
+
+```text
+Draft
+  |
+  v
+Pending
+  |
+  v
+Confirmed
+  |
+  v
+Processing
+  |
+  v
+Ready
+  |
+  v
+Completed
+```
+
+Eligible orders can also be cancelled.
+
+The backend validates every status transition and rejects invalid transitions.
+
+Completed and Cancelled orders are terminal states.
+
+Status changes are recorded in order status history and activity records to maintain traceability.
+
+## 8. Frontend Architecture
+
+The frontend is developed using React and TypeScript with a feature-oriented structure.
+
+Main feature areas:
+
+- Authentication
+- Dashboard
+- Customers
+- Products
+- Orders
+
+### API Communication
+
+Axios is used for HTTP communication with the Laravel REST API.
+
+Authentication tokens are included in protected API requests.
+
+### Server State Management
+
+TanStack Query manages server state.
+
+It provides:
+
+- API data fetching.
+- Query caching.
+- Mutation handling.
+- Query invalidation.
+- Loading and error states.
+
+### Forms and Validation
+
+React Hook Form manages form state and submission.
+
+Zod is used for frontend schema validation.
+
+Backend validation remains authoritative.
+
+### Routing
+
+React Router manages application navigation and protected application routes.
+
+### User Interface
+
+Reusable components are used for common interface elements.
+
+Major screens provide loading, empty, and error states.
+
+## 9. Dashboard Analytics
+
+Dashboard metrics are calculated from database records through backend APIs.
+
+The dashboard provides:
+
+- Total orders.
+- Pending orders.
+- Confirmed orders.
+- Processing orders.
+- Completed orders.
+- Cancelled orders.
+- Total revenue.
+- Average order value.
+- Total customers.
+- Total products.
+- Order status distribution.
+- Revenue trends.
+
+Revenue trends currently use `order_date` because a separate `completed_at` timestamp is not maintained.
+
+## 10. Performance Considerations
+
+The following practices are used to support maintainability and query performance:
+
+- Eager loading of related models where required.
+- Backend pagination for listing APIs.
+- Database indexes for frequently queried fields.
+- Filtering and sorting at the database level.
+- TanStack Query caching for server state.
+- Database transactions for critical operations.
+- Row-level locking for inventory updates.
+
+For larger workloads, further improvements could include Redis caching, background jobs, query monitoring, and database read replicas.
+
+## 11. Security Considerations
+
+Security is enforced at the backend and API levels.
+
+- Sanctum authentication protects private API routes.
+- Role and permission checks restrict access.
+- Policies enforce resource-level authorization.
+- Form Requests validate incoming data.
+- Financial values are calculated on the backend.
+- Passwords are stored using secure hashing.
+- Sensitive model attributes are excluded from API responses.
+- Database transactions protect critical business operations.
+- Local environment secrets are kept outside version control.
+
+Frontend restrictions are not treated as a replacement for backend authorization.
+
+## 12. Testing
+
+Backend functionality is covered through Laravel feature tests.
+
+The test coverage includes authentication, customer APIs, product APIs, order operations, status transitions, and authorization.
+
+The latest verified backend test run reported 57 passing tests.
+
+Frontend functionality was verified through production builds and manual UI testing. Dedicated frontend automated component tests are not included.
+
+## 13. Current Limitations
+
+- Basic in-app notification management, including read/unread and mark-as-read operations, is not implemented.
+- Real-time notification delivery and WebSockets are not implemented.
+- Frontend automated component tests are not included.
+- A Postman collection is not included; API documentation is available through Laravel Scramble.
+- Per-item discounts and taxes are not separately tracked; financial adjustments are handled at the order level.
+- Revenue trends use `order_date` because a separate completion timestamp is not maintained.
+
+## 14. Future Improvements
+
+Possible improvements include:
+
+- In-app notification management.
+- Queue-based notification delivery.
+- Real-time updates using WebSockets.
+- Frontend automated tests.
+- CSV and PDF order exports.
+- Redis caching for frequently accessed data.
+- More detailed reporting and analytics.
+- Dedicated order completion timestamps.
+
+These improvements are outside the currently implemented scope.

@@ -12,7 +12,9 @@ use App\Http\Resources\OrderActivityResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
@@ -25,7 +27,8 @@ class OrderController extends Controller
     /**
      * Display a listing of orders.
      */
-    public function index(IndexOrderRequest $request)
+
+    public function index(IndexOrderRequest $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Order::class);
 
@@ -45,56 +48,63 @@ class OrderController extends Controller
                 'items',
             ]);
 
-        // Staff and assigned-only users see their own orders.
+        // Enforce data visibility before applying user filters.
         if (!$canViewAll) {
             $query->where('assigned_to', $user->id);
         }
 
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
+        $query
+            ->when(
+                $filters['search'] ?? null,
+                fn(Builder $query, string $search) => $query->search($search)
+            )
+            ->when(
+                $filters['status'] ?? null,
+                fn(Builder $query, string $status) => $query->status($status)
+            )
+            ->when(
+                $filters['priority'] ?? null,
+                fn(Builder $query, string $priority) => $query->priority($priority)
+            )
+            ->when(
+                $filters['customer_id'] ?? null,
+                fn(Builder $query, int $customerId) => $query->customer($customerId)
+            )
+            ->when(
+                $canViewAll && isset($filters['assigned_to']),
+                fn(Builder $query) => $query->assignedTo($filters['assigned_to'])
+            )
+            ->when(
+                $filters['date_from'] ?? null,
+                fn(Builder $query, string $date) => $query->dateFrom($date)
+            )
+            ->when(
+                $filters['date_to'] ?? null,
+                fn(Builder $query, string $date) => $query->dateTo($date)
+            );
 
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($customerQuery) use ($search) {
-                        $customerQuery
-                            ->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
-                    });
-            });
-        }
+        $sortBy = $filters['sort_by'] ?? 'order_date';
+        $sortDirection = $filters['sort_direction'] ?? 'desc';
 
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
-
-        if (!empty($filters['priority'])) {
-            $query->where('priority', $filters['priority']);
-        }
-
-        if (!empty($filters['customer_id'])) {
-            $query->where('customer_id', $filters['customer_id']);
-        }
-
-        // Only users with view-all permission can filter by another assignee.
-        if ($canViewAll && !empty($filters['assigned_to'])) {
-            $query->where('assigned_to', $filters['assigned_to']);
-        }
-
-        if (!empty($filters['date_from'])) {
-            $query->whereDate('order_date', '>=', $filters['date_from']);
-        }
-
-        if (!empty($filters['date_to'])) {
-            $query->whereDate('order_date', '<=', $filters['date_to']);
+        if ($sortBy === 'customer') {
+            $query->orderBy(
+                \App\Models\Customer::query()
+                    ->select('name')
+                    ->whereColumn('customers.id', 'orders.customer_id'),
+                $sortDirection
+            );
+        } else {
+            $query->orderBy($sortBy, $sortDirection);
         }
 
         $orders = $query
-            ->latest()
+            ->orderBy('orders.id', 'desc')
             ->paginate($filters['per_page'] ?? 15)
             ->withQueryString();
 
         return OrderResource::collection($orders);
     }
+
 
     /**
      * Store a newly created order.
@@ -125,6 +135,7 @@ class OrderController extends Controller
             'assignedUser',
             'creator',
             'items',
+            'statusHistories.changedBy',
         ]);
 
         return new OrderResource($order);

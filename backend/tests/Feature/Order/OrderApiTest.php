@@ -300,6 +300,77 @@ class OrderApiTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_search_orders_by_product_name(): void
+    {
+        $customer = $this->createCustomer();
+
+        $product = Product::create([
+            'name' => 'Searchable Laptop',
+            'sku' => 'SEARCH-LAPTOP-001',
+            'price' => 100,
+            'stock_quantity' => 20,
+            'is_active' => true,
+        ]);
+
+        $order = app(\App\Services\OrderService::class)->create([
+            'customer_id' => $customer->id,
+            'order_date' => now()->toDateString(),
+            'priority' => 'normal',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ], $this->admin);
+
+        $this->getJson('/api/orders?search=Searchable%20Laptop')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $order->id);
+    }
+
+    public function test_admin_can_search_orders_by_assigned_employee_name(): void
+    {
+        [$staffOne] = $this->createStaffUsers();
+
+        $order = $this->createAssignedOrder($staffOne);
+
+        $this->getJson('/api/orders?search=' . urlencode($staffOne->name))
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $order->id,
+                'assigned_to' => $staffOne->id,
+            ]);
+    }
+
+    public function test_admin_can_sort_orders_by_total_descending(): void
+    {
+        $customer = $this->createCustomer();
+        $product = $this->createProduct();
+
+        $createOrder = function (int $quantity) use ($customer, $product) {
+            return app(\App\Services\OrderService::class)->create([
+                'customer_id' => $customer->id,
+                'order_date' => now()->toDateString(),
+                'priority' => 'normal',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => $quantity,
+                    ],
+                ],
+            ], $this->admin);
+        };
+
+        $lowerValueOrder = $createOrder(1);
+        $higherValueOrder = $createOrder(3);
+
+        $this->getJson('/api/orders?sort_by=total&sort_direction=desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $higherValueOrder->id)
+            ->assertJsonPath('data.1.id', $lowerValueOrder->id);
+    }
     private function createAssignedOrder(User $staff): Order
     {
         $customer = $this->createCustomer();

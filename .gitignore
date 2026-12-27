@@ -1,5 +1,4 @@
-@"
-# Dependencies
+﻿# Dependencies
 /backend/vendor/
 /frontend/node_modules/
 
@@ -12,14 +11,21 @@
 
 # Build output
 /frontend/dist/
+
+# Laravel generated files
 /backend/bootstrap/cache/*.php
+/backend/storage/
+/backend/.phpunit.result.cache
+
+# Local databases
+/backend/database/*.sqlite
+/backend/database/*.sqlite-*
+
+# Logs
+*.log
 
 # IDE and OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log
-"@ | Set-Content .gitignore
